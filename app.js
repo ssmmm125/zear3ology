@@ -64,14 +64,24 @@
     }).join("");
   }
 
-  /* ---------- render: crops ---------- */
+  /* ---------- render: crops (grouped, grows over time) ---------- */
   var cropWrap = document.getElementById("cropsGrid");
   if (cropWrap && D.crops) {
-    cropWrap.innerHTML = D.crops.map(function (c) {
-      return '<a class="crop-card" data-reveal href="crop.html?c=' + encodeURIComponent(c.code) + '">' +
-        '<span class="crop-card__head"><span class="crop-card__code">' + c.code + '</span><h3>' + c.name + '</h3></span>' +
+    var GROUP_ORDER = ["حبوب", "خضار", "أعلاف", "محاصيل صناعية", "بقوليات", "أشجار مثمرة"];
+    function cropCard(c) {
+      return '<a class="crop-card' + (c.pending ? ' crop-card--soon' : '') + '" data-reveal href="crop.html?c=' + encodeURIComponent(c.code) + '">' +
+        '<span class="crop-card__head"><span class="crop-card__code">' + c.code + '</span><h3>' + c.name + '</h3>' +
+        (c.pending ? '<span class="crop-card__soon">المحتوى قريبًا</span>' : '') + '</span>' +
         '<p>' + c.tagline + '</p>' +
-        '<span class="crop-card__go">افتح صفحة المحصول ' + icon("arrow") + '</span></a>';
+        '<span class="crop-card__go">' + (c.pending ? 'صفحة المحصول' : 'افتح صفحة المحصول') + ' ' + icon("arrow") + '</span></a>';
+    }
+    var groups = GROUP_ORDER.slice();
+    D.crops.forEach(function (c) { if (c.group && groups.indexOf(c.group) === -1) groups.push(c.group); });
+    cropWrap.innerHTML = groups.map(function (g) {
+      var items = D.crops.filter(function (c) { return (c.group || "محاصيل") === g; });
+      if (!items.length) return "";
+      return '<div class="crop-group"><h3 class="crop-group__title">' + g + '<span>' + items.length + '</span></h3>' +
+        '<div class="crop-grid">' + items.map(cropCard).join("") + '</div></div>';
     }).join("");
   }
 
@@ -94,7 +104,14 @@
   var archiveWrap = document.getElementById("archiveList");
   var filterWrap = document.getElementById("archiveFilters");
   if (archiveWrap && D.archive) {
-    var codes = ["الكل"].concat(D.crops.map(function (c) { return c.code; })).concat(["ALL"]);
+    var present = [];
+    D.archive.forEach(function (i) { if (i.code !== "ALL" && present.indexOf(i.code) === -1) present.push(i.code); });
+    var codes = ["الكل"].concat(present).concat(["ALL"]);
+    function codeLabel(c) {
+      if (c === "ALL") return "أساسيات";
+      var crop = D.crops.filter(function (x) { return x.code === c; })[0];
+      return crop ? crop.name + " " + c : c;
+    }
     var current = "الكل";
     var shown = 4;
     function renderArchive() {
@@ -105,8 +122,7 @@
     }
     if (filterWrap) {
       filterWrap.innerHTML = codes.map(function (c) {
-        var label = c === "ALL" ? "أساسيات" : c;
-        return '<button class="filter" type="button" data-code="' + c + '" aria-pressed="' + (c === "الكل") + '">' + label + '</button>';
+        return '<button class="filter" type="button" data-code="' + c + '" aria-pressed="' + (c === "الكل") + '">' + codeLabel(c) + '</button>';
       }).join("");
       filterWrap.addEventListener("click", function (e) {
         var b = e.target.closest(".filter"); if (!b) return;
@@ -131,9 +147,10 @@
     } else {
       document.title = crop.name + " (" + crop.code + ") — زراعولوجي | Zear3ology";
       var related = D.archive.filter(function (i) { return i.code === crop.code; });
-      cropPage.innerHTML =
+      var hasDetail = !crop.pending && crop.facts && crop.facts.length;
+      var html =
         '<header class="crop-hero"><div class="wrap">' +
-        '<a class="back-link" href="index.html#crops">' + icon("arrow") + ' كل المحاصيل</a>' +
+        '<a class="back-link" href="index.html#crops">' + icon("arrow") + ' كل المحاصيل والأشجار</a>' +
         '<span class="crop-hero__code">' + crop.code + '</span>' +
         '<h1>' + crop.name + '</h1>' +
         '<p>' + crop.summary + '</p>' +
@@ -142,20 +159,31 @@
         '<div class="fact"><b>' + crop.cycle + '</b><span>نوع المحصول</span></div>' +
         '<div class="fact"><b>' + crop.family + '</b><span>العائلة</span></div>' +
         '<div class="fact"><b>' + crop.use + '</b><span>الاستخدام</span></div>' +
-        '</div></div></header>' +
-        '<section class="section"><div class="wrap"><div class="section-head"><h2>معلومات المحصول</h2><p>كل نقطة مربوطة بكود ' + crop.code + ' — وكل معلومة جديدة بتنزل على الصفحة بتتسجل هنا.</p></div>' +
-        '<div class="grid grid--2">' + crop.facts.map(function (f) {
-          return '<article class="card"><h3>' + f[0] + '</h3><p>' + f[1] + '</p></article>';
-        }).join("") + '</div></div></section>' +
-        '<section class="section section--tint"><div class="wrap"><div class="section-head"><h2>مشاكل شائعة</h2><p>العَرَض، والسبب المحتمل، والخطوة الجاية.</p></div><div class="archive-list">' +
-        crop.problems.map(function (p) {
-          return '<article class="info-card"><div class="info-card__top"><span class="code-chip">' + crop.code + '</span><h3>' + p[0] + '</h3></div><p><strong>الأعراض:</strong> ' + p[1] + '</p><p><strong>السبب المحتمل:</strong> ' + p[2] + '</p></article>';
-        }).join("") + '</div><div class="note">أي أعراض مش واضحة أو إصابة واسعة: الأفضل زيارة حقلية أو صورة واضحة للنبات قبل أي رش. القرار من غير تشخيص بيكلف أكتر من الاستشارة.</div></div></section>' +
-        '<section class="section"><div class="wrap"><div class="section-head"><h2>الحصاد والتخزين</h2></div><ol class="steps">' +
-        crop.harvest.map(function (h) { return '<li><b>' + h[0] + '</b><span>' + h[1] + '</span></li>'; }).join("") +
-        '</ol></div></section>' +
-        (related.length ? '<section class="section section--tint"><div class="wrap"><div class="section-head"><h2>معلومات مرتبطة بكود ' + crop.code + '</h2></div><div class="archive-list">' + related.map(infoCard).join("") + '</div></div></section>' : '') +
-        '<section class="section"><div class="wrap"><div class="qr-panel"><div><h3>عندك مشكلة في ' + crop.name + '؟</h3><p>ابعت صورة واضحة للنبات والأرض، والكود ' + crop.code + '، وهنرجعلك بالتشخيص والخطوة الجاية.</p><div class="qr-actions"><a class="btn btn--primary" href="https://wa.me/201020159742?text=' + encodeURIComponent("السلام عليكم م. هاني، عندي استفسار عن " + crop.name + " (" + crop.code + ")") + '" target="_blank" rel="noopener">تواصل واتساب</a><a class="btn btn--ghost" href="index.html#services">الخدمات</a></div></div></div></div></section>';
+        '</div></div></header>';
+      if (hasDetail) {
+        html +=
+          '<section class="section"><div class="wrap"><div class="section-head"><h2>معلومات المحصول</h2><p>كل نقطة مربوطة بكود ' + crop.code + ' — وكل معلومة جديدة بتنزل على الصفحة بتتسجل هنا.</p></div>' +
+          '<div class="grid grid--2">' + crop.facts.map(function (f) {
+            return '<article class="card"><h3>' + f[0] + '</h3><p>' + f[1] + '</p></article>';
+          }).join("") + '</div></div></section>' +
+          '<section class="section section--tint"><div class="wrap"><div class="section-head"><h2>مشاكل شائعة</h2><p>العَرَض، والسبب المحتمل، والخطوة الجاية.</p></div><div class="archive-list">' +
+          crop.problems.map(function (p) {
+            return '<article class="info-card"><div class="info-card__top"><span class="code-chip">' + crop.code + '</span><h3>' + p[0] + '</h3></div><p><strong>الأعراض:</strong> ' + p[1] + '</p><p><strong>السبب المحتمل:</strong> ' + p[2] + '</p></article>';
+          }).join("") + '</div><div class="note">أي أعراض مش واضحة أو إصابة واسعة: الأفضل زيارة حقلية أو صورة واضحة للنبات قبل أي رش. القرار من غير تشخيص بيكلف أكتر من الاستشارة.</div></div></section>' +
+          '<section class="section"><div class="wrap"><div class="section-head"><h2>الحصاد والتخزين</h2></div><ol class="steps">' +
+          crop.harvest.map(function (h) { return '<li><b>' + h[0] + '</b><span>' + h[1] + '</span></li>'; }).join("") +
+          '</ol></div></section>';
+      } else {
+        html +=
+          '<section class="section"><div class="wrap"><div class="section-head"><h2>صفحة ' + crop.name + ' بتتجهّز</h2>' +
+          '<p>الصفحة معمولة بكود ' + crop.code + ' من أول يوم، والمحتوى التفصيلي بينزل تدريجي: الميعاد، الأرض، الري، التسميد، المشاكل الشائعة، والحصاد. كل معلومة بتنزل بتتسجل هنا بنفس الكود.</p></div>' +
+          '<div class="note">عندك سؤال في ' + crop.name + ' دلوقتي؟ ابعته على واتساب ومعاه الكود ' + crop.code + '، وهنرجعلك بالخطوة الجاية.</div></div></section>';
+      }
+      if (related.length) {
+        html += '<section class="section section--tint"><div class="wrap"><div class="section-head"><h2>معلومات مرتبطة بكود ' + crop.code + '</h2></div><div class="archive-list">' + related.map(infoCard).join("") + '</div></div></section>';
+      }
+      html += '<section class="section"><div class="wrap"><div class="qr-panel"><div><h3>عندك مشكلة في ' + crop.name + '؟</h3><p>ابعت صورة واضحة للنبات والأرض، والكود ' + crop.code + '، وهنرجعلك بالتشخيص والخطوة الجاية.</p><div class="qr-actions"><a class="btn btn--primary" href="https://wa.me/201020159742?text=' + encodeURIComponent("السلام عليكم م. هاني، عندي استفسار عن " + crop.name + " (" + crop.code + ")") + '" target="_blank" rel="noopener">تواصل واتساب</a><a class="btn btn--ghost" href="index.html#services">الخدمات</a></div></div></div></div></section>';
+      cropPage.innerHTML = html;
     }
   }
 
