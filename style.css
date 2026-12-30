@@ -268,3 +268,13 @@ p{margin:0 0 1em}
   .qr-panel{border:1px solid #999;background:#fff;color:#000}
   .qr-panel p{color:#333}
 }
+
+/* ---- crops: grouped list that keeps growing ---- */
+.crops-groups{display:block}
+.crop-group{margin-top:1.6rem}
+.crop-group:first-child{margin-top:.4rem}
+.crop-group__title{display:flex;align-items:center;gap:.55rem;font-size:1.02rem;margin:0 0 .75rem;color:#E9F5EE;letter-spacing:.01em}
+.crop-group__title span{font-size:.72rem;font-weight:800;background:rgba(124,224,176,.14);border:1px solid var(--line);color:var(--mint-200);border-radius:999px;padding:.05rem .5rem}
+.crop-card__soon{font-size:.66rem;font-weight:900;background:rgba(124,224,176,.14);border:1px solid var(--line);color:var(--mint-200);border-radius:999px;padding:.08rem .5rem;margin-inline-start:auto}
+.crop-card--soon{background:linear-gradient(165deg,rgba(12,62,46,.42),rgba(6,32,24,.62))}
+.crop-card--soon .crop-card__code{background:rgba(124,224,176,.22);color:var(--mint-200)}
