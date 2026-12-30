@@ -38,17 +38,22 @@
     });
   }
 
-  /* ---------- reveal ---------- */
-  var reveals = document.querySelectorAll("[data-reveal]");
-  if ("IntersectionObserver" in window && reveals.length) {
-    var io = new IntersectionObserver(function (entries) {
-      entries.forEach(function (en) {
-        if (en.isIntersecting) { en.target.classList.add("is-in"); io.unobserve(en.target); }
+  /* ---------- reveal (runs after every render) ---------- */
+  function initReveal() {
+    var reveals = document.querySelectorAll("[data-reveal]:not(.is-in)");
+    if ("IntersectionObserver" in window && reveals.length) {
+      var io = new IntersectionObserver(function (entries) {
+        entries.forEach(function (en) {
+          if (en.isIntersecting) { en.target.classList.add("is-in"); io.unobserve(en.target); }
+        });
+      }, { rootMargin: "0px 0px -6% 0px", threshold: 0.05 });
+      reveals.forEach(function (el, i) {
+        if (!el.style.transitionDelay) el.style.transitionDelay = Math.min(i * 35, 200) + "ms";
+        io.observe(el);
       });
-    }, { rootMargin: "0px 0px -8% 0px", threshold: 0.08 });
-    reveals.forEach(function (el, i) { el.style.transitionDelay = Math.min(i * 40, 240) + "ms"; io.observe(el); });
-  } else {
-    reveals.forEach(function (el) { el.classList.add("is-in"); });
+    } else {
+      reveals.forEach(function (el) { el.classList.add("is-in"); });
+    }
   }
 
   /* ---------- render: services ---------- */
@@ -64,8 +69,7 @@
   if (cropWrap && D.crops) {
     cropWrap.innerHTML = D.crops.map(function (c) {
       return '<a class="crop-card" data-reveal href="crop.html?c=' + encodeURIComponent(c.code) + '">' +
-        '<span class="crop-card__code">' + c.code + '</span>' +
-        '<h3>' + c.name + '</h3>' +
+        '<span class="crop-card__head"><span class="crop-card__code">' + c.code + '</span><h3>' + c.name + '</h3></span>' +
         '<p>' + c.tagline + '</p>' +
         '<span class="crop-card__go">افتح صفحة المحصول ' + icon("arrow") + '</span></a>';
     }).join("");
@@ -169,4 +173,7 @@
   }
   var year = document.getElementById("year");
   if (year) { year.textContent = new Date().getFullYear(); }
+
+  initReveal();
+  window.addEventListener("load", initReveal);
 })();
